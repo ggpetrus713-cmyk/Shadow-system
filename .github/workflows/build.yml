@@ -1,0 +1,50 @@
+
+name: Compilar Shadow System APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extrair ZIP
+        run: |
+          mkdir projeto
+          unzip -q "SHADOW_SYSTEM_ANDROID_PROJECT(1).zip" -d projeto
+
+      - name: Compilar APK
+        run: |
+          APP_GRADLE=$(find projeto -path '*/app/build.gradle' -type f | head -n 1)
+
+          if [ -z "$APP_GRADLE" ]; then
+            echo "Arquivo app/build.gradle não encontrado!"
+            exit 1
+          fi
+
+          DIR=$(dirname "$(dirname "$APP_GRADLE")")
+          cd "$DIR"
+          gradle assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shadow-System-APK
+          path: projeto/**/build/outputs/apk/debug/*.apk
